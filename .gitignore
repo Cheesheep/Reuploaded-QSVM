@@ -1,0 +1,27 @@
+# Python cache and environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# Editor settings
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project data and generated outputs
+data/raw/
+data/processed/
+results/
+
+# Local experiment artifacts
+*.log
+*.tmp
+*.bak
+*.ucibak
