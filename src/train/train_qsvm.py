@@ -1,6 +1,7 @@
 # src/train/train_qsvm.py
 import argparse
 import json
+import sys
 import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -18,6 +19,9 @@ from sklearn.metrics import (
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 from qiskit_aer import AerSimulator
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.paths import PROJECT_ROOT, UCI_PROC_DIR
 
@@ -73,8 +77,8 @@ def load_processed_dataset(data_dir: Path):
             f"未找到预处理数据。\n"
             f"期望路径: {data_dir}\n"
             f"需要包含: train.npz, val.npz, test.npz\n"
-            f"如果使用 UCI，请先运行: python scripts/run_uci_preprocess.py\n"
-            f"如果使用 Dataset7，请先运行: python scripts/run_dataset7_preprocess.py"
+            f"如果使用 UCI，请先运行: python src/preprocessing/uci_preprocess.py\n"
+            f"如果使用 Dataset7，请先运行: python src/preprocessing/dataset7_preprocess.py"
         )
 
     train_npz = np.load(train_path, allow_pickle=True)

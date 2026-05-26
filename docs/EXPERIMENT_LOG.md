@@ -63,3 +63,59 @@
   - 再补输入检查与核矩阵诊断
   - 最后再考虑扫 `C` 和 `k_reupload`
 - 是否值得复跑：值得，且应在完成最小修复后立即复跑
+
+## 2026-05-25 - Dataset7 - Multiclass(L2/L3/L4) - Re-upload QSVM
+- 数据集：`Dataset7`
+- 任务：患者级三分类，`L2/L3/L4`
+- 模型：数据重传 QSVM
+- 输入特征：`patient_cnn512_features.npz` 上重新按训练集拟合 `StandardScaler -> PCA(8) -> MinMaxScaler([0,1])`
+- 关键配置：`k=1`，`exact simulator`，`C=1.0`，`class_weight=balanced`，`seed=42`
+- 数据分布：过滤后患者总数 `473`，其中 `L2=45`、`L3=313`、`L4=115`
+- 切分结果：`train=331`，`val=71`，`test=71`
+- 主要结果：
+  - 训练集：`balanced_accuracy=0.7249`，`macro-F1=0.6335`
+  - 验证集：`balanced_accuracy=0.6076`，`macro-F1=0.5459`
+  - 测试集：`balanced_accuracy=0.7605`，`macro-F1=0.6889`，`weighted-F1=0.7149`
+  - 测试集各类 recall：`L2=0.8571`，`L3=0.6596`，`L4=0.7647`
+- 结果目录：`results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k1_C1.0_cw_balanced_20260525_182504/`
+- 结论：三分类训练链路已打通，当前配置对 `L2` 与 `L4` 识别较好，`L3` 仍是后续优化重点
+- 是否值得复跑：值得，后续可系统比较 `k_reupload`、`C` 和不同特征缩放方案
+
+## 2026-05-26 - Dataset7 - Multiclass(L2/L3/L4) - Baseline Smoke Test
+- 数据集：`Dataset7`
+- 任务：患者级三分类，`L2/L3/L4`
+- 目的：验证新增加的 `Linear-SVM`、`RBF-SVM`、`标准 QSVM`、`RE-QSVM` 训练入口，以及批量汇总脚本是否可运行
+- 统一设置：`seed=42`，患者级分层切分，`train/val/test=0.70/0.15/0.15`，训练集拟合 `StandardScaler -> PCA(8) -> MinMaxScaler([0,1])`
+- `Linear-SVM`：
+  - test `balanced_accuracy=0.7534`
+  - test `macro-F1=0.6707`
+  - test `weighted-F1=0.7009`
+  - test recall：`L2=0.8571`, `L3=0.6383`, `L4=0.7647`
+  - 结果目录：`results/baseline_svm_multiclass3/dataset7_L2-L3-L4_linear_svm_C1.0_gammascale_cw_balanced_20260526_132432/`
+- `RBF-SVM`：
+  - test `balanced_accuracy=0.7676`
+  - test `macro-F1=0.6987`
+  - test `weighted-F1=0.7283`
+  - test recall：`L2=0.8571`, `L3=0.6809`, `L4=0.7647`
+  - 结果目录：`results/baseline_svm_multiclass3/dataset7_L2-L3-L4_rbf_svm_C1.0_gammascale_cw_balanced_20260526_132432/`
+- `标准 QSVM (ZZFeatureMap, reps=1)`：
+  - test `balanced_accuracy=0.6084`
+  - test `macro-F1=0.6266`
+  - test `weighted-F1=0.7142`
+  - test recall：`L2=0.4286`, `L3=0.8085`, `L4=0.5882`
+  - kernel 诊断：`symmetry_error_max_abs=1.9984e-15`，`diag_mean≈1.0`
+  - 结果目录：`results/std_qsvm_multiclass3/dataset7_L2-L3-L4_stdqsvm_zz_exact_reps1_C1.0_cw_balanced_20260526_132432/`
+- `RE-QSVM (k=1)`：
+  - test `balanced_accuracy=0.7605`
+  - test `macro-F1=0.6889`
+  - test `weighted-F1=0.7149`
+  - test recall：`L2=0.8571`, `L3=0.6596`, `L4=0.7647`
+  - kernel 诊断：`symmetry_error_max_abs=0.0`，`diag_mean≈1.0`
+  - 结果目录：`results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k1_C1.0_cw_balanced_20260526_132724/`
+- 批量脚本验证：
+  - 命令：`python scripts/run_dataset7_multiclass_baselines.py --seeds 42`
+  - 聚合结果：`results/multiclass3_baseline_summary/dataset7_L2-L3-L4_baselines_20260526_132833/aggregate_summary.json`
+- 结论：
+  - 四个三分类入口已打通，且同一 `seed` 下使用一致的患者切分与预处理
+  - 当前单 seed smoke test 中，`RBF-SVM` 与 `RE-QSVM` 表现接近，`标准 QSVM` 明显偏弱
+  - 以上结果仅用于链路验收；正式 baseline 对比仍需运行 `5` 个 seeds 并汇总均值与标准差

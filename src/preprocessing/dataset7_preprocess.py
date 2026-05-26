@@ -43,6 +43,7 @@ import argparse
 import json
 import random
 import re
+import sys
 import time
 from collections import defaultdict
 from dataclasses import dataclass, asdict
@@ -64,6 +65,9 @@ from torchvision import models, transforms
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.paths import (
     PROJECT_ROOT,

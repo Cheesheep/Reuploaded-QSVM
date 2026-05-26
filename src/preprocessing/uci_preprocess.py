@@ -1,12 +1,18 @@
 # src/preprocessing/uci_preprocess.py
+import argparse
 import json
+import sys
 import joblib
 import numpy as np
 from dataclasses import dataclass
+from pathlib import Path
 from sklearn.datasets import load_breast_cancer
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, MinMaxScaler
 from sklearn.decomposition import PCA
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.paths import UCI_PROC_DIR, ensure_dirs
 
@@ -83,3 +89,22 @@ def preprocess_uci(cfg: UCIConfig):
     print("[UCI] Done.")
     print(f"[UCI] Saved to: {UCI_PROC_DIR}")
     print(f"[UCI] PCA EVR sum: {meta['explained_variance_ratio_sum']:.4f}")
+
+def main():
+    parser = argparse.ArgumentParser(description="Preprocess UCI breast cancer data into PCA8 features for QSVM.")
+    parser.add_argument("--seed", type=int, default=42, help="Random seed.")
+    parser.add_argument("--test_size", type=float, default=0.2, help="Overall test ratio.")
+    parser.add_argument("--val_size", type=float, default=0.2, help="Overall validation ratio.")
+    parser.add_argument("--pca_dim", type=int, default=8, help="Target PCA dimension.")
+    args = parser.parse_args()
+
+    cfg = UCIConfig(
+        seed=args.seed,
+        test_size=args.test_size,
+        val_size=args.val_size,
+        pca_dim=args.pca_dim,
+    )
+    preprocess_uci(cfg)
+
+if __name__ == "__main__":
+    main()

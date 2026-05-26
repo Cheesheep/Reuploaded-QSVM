@@ -8,12 +8,15 @@
 ## 当前已完成
 - `UCI` 二分类预处理已完成，产物在 `data/processed/uci/pca8/`
 - `Dataset7` 患者级预处理已完成，现有产物在 `data/processed/dataset7/cnn_pca8_patient/`
+- `Dataset7` `L2/L3/L4` 患者级三分类 RE-QSVM 训练脚本已新增：`src/train/train_reqsvm_multiclass3.py`
 - 现有训练入口：
-  - `scripts/run_qsvm.py`
-  - `scripts/run_baseline_svm.py`
+  - `src/train/train_qsvm.py`
+  - `src/train/train_baseline_svm.py`
+  - `src/train/train_reqsvm_multiclass3.py`
 - 现有结果目录：
   - `results/qsvm/`
   - `results/baseline_svm/`
+  - `results/qsvm_multiclass3/`
 
 ## 当前主线
 - 第一优先级：建立仓库内文档和上下文恢复机制
@@ -25,7 +28,7 @@
 - 旧版 `README.md` 与当前仓库真实结构不一致
 - 标签文件历史命名为 `labels.xlsx.xlsx`，现已统一为 `labels.xlsx`
 - 历史 `Dataset7` 元数据中存在 Linux 绝对路径
-- 当前代码整体按二分类设计，多分类尚未开始
+- 历史代码整体按二分类设计；当前已补充 `L2/L3/L4` 三分类训练与 baseline 对比入口
 - `Dataset7` 当前 QSVM 结果几乎退化为全判良性
 
 ## 已确认的排障线索
@@ -68,3 +71,26 @@
 1. 启动 `Dataset7` 二分类修复线程，优先补 `MinMaxScaler` 与 `class_weight=balanced`
 2. 为 QSVM 增加输入范围检查和核矩阵诊断输出
 3. 修复完成后复跑 `Dataset7` 二分类，并把结果写入 `EXPERIMENT_LOG.md`
+## 2026-05-26 - Dataset7 三分类 baseline 状态
+- 已新增三分类公共模块：`src/train/multiclass3_common.py`
+- 已新增三分类 baseline 入口：
+  - `src/train/train_baseline_svm_multiclass3.py`
+  - `src/train/train_stdqsvm_multiclass3.py`
+  - `src/train/train_reqsvm_multiclass3.py` 已切换为复用统一的患者级切分、预处理和 summary 输出
+- 已新增批量运行入口：`scripts/run_dataset7_multiclass_baselines.py`
+- 输出目录已分离：
+  - `results/baseline_svm_multiclass3/`
+  - `results/std_qsvm_multiclass3/`
+  - `results/qsvm_multiclass3/`
+  - `results/multiclass3_baseline_summary/`
+- 已完成 smoke test：
+  - `Linear-SVM`、`RBF-SVM`、`标准 QSVM`、`RE-QSVM` 均可在 `seed=42` 下跑通
+  - 四个模型在同一 `seed` 下使用一致的患者切分与训练集拟合预处理
+  - `标准 QSVM` 与 `RE-QSVM` 的 `K_train` 均已输出对称性和对角线诊断字段
+- 当前观察：
+  - 单 seed smoke test 中，`RBF-SVM` 与 `RE-QSVM` 的 test `balanced_accuracy` 接近，分别约为 `0.7676` 和 `0.7605`
+  - `标准 QSVM` 当前单 seed test `balanced_accuracy` 约为 `0.6084`，后续需要通过多 seed 汇总确认是否稳定偏弱
+- 下一步：
+  1. 运行 `python scripts/run_dataset7_multiclass_baselines.py --seeds 42,43,44,45,46`
+  2. 汇总 `balanced_accuracy`、`macro-F1`、`weighted-F1`、`per-class recall` 的均值与标准差
+  3. 根据 5-seed 结果判断 `RBF-SVM`、`标准 QSVM`、`RE-QSVM` 的正式 baseline 排序

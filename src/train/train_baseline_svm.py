@@ -39,6 +39,7 @@ Main functions:
 
 import argparse
 import json
+import sys
 import time
 from dataclasses import dataclass, asdict
 from pathlib import Path
@@ -59,6 +60,9 @@ from sklearn.metrics import (
     classification_report,
 )
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
+
+if __package__ is None or __package__ == "":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from src.common.paths import PROJECT_ROOT, UCI_PROC_DIR, RESULTS_DIR
 

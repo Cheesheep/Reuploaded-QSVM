@@ -30,12 +30,8 @@ Reuploaded-QSVM/
 │     └─ dataset7/cnn_pca8_patient/
 ├─ results/
 │  ├─ baseline_svm/
-│  └─ qsvm/
-├─ scripts/
-│  ├─ run_uci_preprocess.py
-│  ├─ run_dataset7_preprocess.py
-│  ├─ run_baseline_svm.py
-│  └─ run_qsvm.py
+│  ├─ qsvm/
+│  └─ qsvm_multiclass3/
 └─ src/
    ├─ common/
    ├─ preprocessing/
@@ -67,38 +63,44 @@ pip install -r requirements.txt
 - 数据来源：`data/raw/dataset7_breast_ultrasound/`
 - 当前主线：患者级乳腺超声分类
 - 当前处理结果：`data/processed/dataset7/cnn_pca8_patient/`
-- 当前现状：已有二分类预处理、QSVM 训练和经典 SVM 基线；多分类尚未实现
+- 当前现状：已有二分类预处理、QSVM 训练、经典 SVM 基线，以及 `L2/L3/L4` 患者级三分类 QSVM 训练脚本
 
 ## 常用命令
 ### 1. UCI 预处理
 ```bash
-python scripts/run_uci_preprocess.py
+python src/preprocessing/uci_preprocess.py
 ```
 
 ### 2. Dataset7 预处理
 ```bash
-python scripts/run_dataset7_preprocess.py
+python src/preprocessing/dataset7_preprocess.py
 ```
 
 ### 3. 经典基线训练
 ```bash
-python scripts/run_baseline_svm.py --data_dir data/processed/dataset7/cnn_pca8_patient
+python src/train/train_baseline_svm.py --data_dir data/processed/dataset7/cnn_pca8_patient
 ```
 
 ### 4. QSVM 训练
 ```bash
-python scripts/run_qsvm.py --data_dir data/processed/dataset7/cnn_pca8_patient --k 1 --class_weight balanced
+python src/train/train_qsvm.py --data_dir data/processed/dataset7/cnn_pca8_patient --k 1 --class_weight balanced
+```
+
+### 5. Dataset7 L2/L3/L4 三分类 RE-QSVM
+```bash
+python src/train/train_reqsvm_multiclass3.py --k 1 --class_weight balanced
 ```
 
 ## 结果目录说明
 - `results/baseline_svm/`：经典基线模型、配置与指标
 - `results/qsvm/`：QSVM 核矩阵和摘要结果
+- `results/qsvm_multiclass3/`：Dataset7 `L2/L3/L4` 患者级三分类 QSVM 结果
 
 ## 当前重点
 - 建立仓库内规范与状态文档，确保新对话可以直接恢复上下文
 - 排查 `Dataset7` 上 QSVM 退化为“几乎全判良性”的原因
 - 补齐经典与量子基线
-- 之后扩展患者级多分类任务
+- 继续完善患者级多分类 baseline 对比与多 seed 汇总
 
 ## 新对话启动方式
 任何新对话开始时，先阅读以下文件：
