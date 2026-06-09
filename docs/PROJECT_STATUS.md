@@ -71,6 +71,7 @@
 1. 启动 `Dataset7` 二分类修复线程，优先补 `MinMaxScaler` 与 `class_weight=balanced`
 2. 为 QSVM 增加输入范围检查和核矩阵诊断输出
 3. 修复完成后复跑 `Dataset7` 二分类，并把结果写入 `EXPERIMENT_LOG.md`
+
 ## 2026-05-26 - Dataset7 三分类 baseline 状态
 - 已新增三分类公共模块：`src/train/multiclass3_common.py`
 - 已新增三分类 baseline 入口：
@@ -83,14 +84,43 @@
   - `results/std_qsvm_multiclass3/`
   - `results/qsvm_multiclass3/`
   - `results/multiclass3_baseline_summary/`
-- 已完成 smoke test：
-  - `Linear-SVM`、`RBF-SVM`、`标准 QSVM`、`RE-QSVM` 均可在 `seed=42` 下跑通
-  - 四个模型在同一 `seed` 下使用一致的患者切分与训练集拟合预处理
-  - `标准 QSVM` 与 `RE-QSVM` 的 `K_train` 均已输出对称性和对角线诊断字段
-- 当前观察：
-  - 单 seed smoke test 中，`RBF-SVM` 与 `RE-QSVM` 的 test `balanced_accuracy` 接近，分别约为 `0.7676` 和 `0.7605`
-  - `标准 QSVM` 当前单 seed test `balanced_accuracy` 约为 `0.6084`，后续需要通过多 seed 汇总确认是否稳定偏弱
-- 下一步：
-  1. 运行 `python scripts/run_dataset7_multiclass_baselines.py --seeds 42,43,44,45,46`
-  2. 汇总 `balanced_accuracy`、`macro-F1`、`weighted-F1`、`per-class recall` 的均值与标准差
-  3. 根据 5-seed 结果判断 `RBF-SVM`、`标准 QSVM`、`RE-QSVM` 的正式 baseline 排序
+- 已完成 `5` 个 seeds 正式汇总：
+  - 命令：`python scripts/run_dataset7_multiclass_baselines.py --seeds 42,43,44,45,46`
+  - 汇总目录：`results/multiclass3_baseline_summary/dataset7_L2-L3-L4_baselines_20260526_153356/`
+  - 四个模型在每个 seed 下都使用完全一致的患者级切分；`train/val/test` 均为 `331/71/71`
+  - `标准 QSVM` 与 `RE-QSVM` 的 `K_train` 诊断正常，`symmetry_error_max_abs` 约为 `0~2e-15`，`diag_mean≈1.0`
+- 5-seed test 汇总：
+  - `RBF-SVM`：`balanced_accuracy=0.6826±0.0625`，`macro-F1=0.6299±0.0550`，`weighted-F1=0.6453±0.0617`
+  - `Linear-SVM`：`balanced_accuracy=0.6710±0.0689`，`macro-F1=0.6094±0.0707`，`weighted-F1=0.6293±0.0809`
+  - `RE-QSVM`：`balanced_accuracy=0.6467±0.0887`，`macro-F1=0.5895±0.0890`，`weighted-F1=0.6148±0.0899`
+  - `标准 QSVM`：`balanced_accuracy=0.5643±0.0750`，`macro-F1=0.5586±0.0812`，`weighted-F1=0.6390±0.0687`
+- 当前结论：
+  - 最佳经典 baseline 是 `RBF-SVM`，均值上稳定优于 `Linear-SVM`
+  - `RE-QSVM` 明显优于 `标准 QSVM`，说明数据重传核相对固定量子特征映射有有效增益
+  - 但在当前默认配置下，`RE-QSVM` 的 5-seed 平均结果仍低于 `RBF-SVM`，且波动更大
+  - 对 `Linear-SVM`、`RBF-SVM`、`RE-QSVM` 而言，`L3` 的 recall 均值最低，是当前主要瓶颈类别；`标准 QSVM` 的主要短板则是 `L2` recall 明显偏低
+- 建议的下一步：
+  1. 以 `RBF-SVM` 作为正式经典强基线，后续所有量子模型都默认与它对比
+  2. 优先针对 `RE-QSVM` 做小范围超参数扫描，先看 `k_reupload` 和 `C`
+  3. 若要继续补量子基线，再考虑 `标准 QSVM` 的 feature map 或 `reps` 变体，而不是继续沿用当前单一 `ZZFeatureMap(reps=1)` 配置
+
+## 2026-05-29 - Dataset7 三分类 `RE-QSVM` 重传次数扫描
+- 已完成 `seed=42`、`C=1.0`、`class_weight=balanced` 下的 `k_reupload=1/2/3/4/5` 单次扫描
+- 结果目录：
+  - `results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k2_C1.0_cw_balanced_20260526_160837/`
+  - `results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k3_C1.0_cw_balanced_20260529_155925/`
+  - `results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k4_C1.0_cw_balanced_20260529_165854/`
+  - `results/qsvm_multiclass3/dataset7_L2-L3-L4_reqsvm_exact_k5_C1.0_cw_balanced_20260529_172440/`
+- 公平性确认：
+  - `k=1/2/3/4/5` 使用完全一致的患者级切分，`train/val/test=331/71/71`
+  - split hash 一致，均为 `44F44DC18212`
+- 单次 test 结果：
+  - `k=1`：`balanced_accuracy=0.7605`，`macro-F1=0.6889`
+  - `k=2`：`balanced_accuracy=0.7325`，`macro-F1=0.6709`
+  - `k=3`：`balanced_accuracy=0.6051`，`macro-F1=0.5667`
+  - `k=4`：`balanced_accuracy=0.7257`，`macro-F1=0.6712`
+  - `k=5`：`balanced_accuracy=0.7132`，`macro-F1=0.6688`
+- 当前结论：
+  - 在当前单 seed 配置下，`k=1` 仍然最好，暂未观察到更大 `k` 带来的稳定收益
+  - `k=3` 退化最明显；`k=4/5` 虽然提升了 `L3/L4` recall，但伴随 `L2` recall 下滑和更强的验证集波动
+  - 后续如果继续扫参，应优先保留 `k=1/2/4`，并与 `C` 联合做小范围多 seed 验证
