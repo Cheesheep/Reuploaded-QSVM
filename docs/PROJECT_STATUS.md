@@ -124,3 +124,40 @@
   - 在当前单 seed 配置下，`k=1` 仍然最好，暂未观察到更大 `k` 带来的稳定收益
   - `k=3` 退化最明显；`k=4/5` 虽然提升了 `L3/L4` recall，但伴随 `L2` recall 下滑和更强的验证集波动
   - 后续如果继续扫参，应优先保留 `k=1/2/4`，并与 `C` 联合做小范围多 seed 验证
+
+## 2026-06-09 - MedMNIST 扩展首轮状态
+- 已完成新的 MedMNIST 链路实现，且未改动现有 `Dataset7` 主线训练入口：
+  - `src/preprocessing/medmnist_preprocess.py`
+  - `src/train/medmnist_common.py`
+  - `src/train/train_baseline_svm_medmnist.py`
+  - `src/train/train_stdqsvm_medmnist.py`
+  - `src/train/train_reqsvm_medmnist.py`
+  - `scripts/run_medmnist_baselines.py`
+- 路径与依赖已补齐：
+  - `requirements.txt` 已新增 `medmnist`
+  - `src/common/paths.py` 已新增 `MEDMNIST_RAW_DIR`、`MEDMNIST_PROC_DIR`、`MEDMNIST_RESULTS_DIR`
+- 已验证 `DermaMNIST` 官方 `224` 预处理链路：
+  - 命令：`python src/preprocessing/medmnist_preprocess.py --dataset dermamnist --size 224 --batch_size 64 --num_workers 4 --output_dir data/processed/medmnist/dermamnist/resnet18_size224`
+  - 输出目录：`data/processed/medmnist/dermamnist/resnet18_size224/`
+  - 官方 split 数量：`train=7007`、`val=1003`、`test=2005`
+  - 产物已包含 `train_features.npz`、`val_features.npz`、`test_features.npz`、`split_metadata.csv`、`dataset_info.json`
+- 已验证 `DermaMNIST` 首轮四模型公平对比链路：
+  - 命令：`python scripts/run_medmnist_baselines.py --dataset dermamnist --data_dir data/processed/medmnist/dermamnist/resnet18_size224 --seeds 42 --subset_seed 42 --class_weight balanced --max_train_samples 384 --max_val_samples 96 --max_test_samples 192 --k_reupload 1 --reps 1`
+  - 汇总目录：`results/medmnist/summary/dermamnist_size224_baselines_20260609_191545/`
+  - 四个模型共用同一分层子集，`train/val/test=384/96/192`
+  - 复算 `subset_indices` hash 一致，均为 `c5cf754961b2`
+  - `标准 QSVM` 与 `RE-QSVM` 的 `K_train` 诊断正常，`symmetry_error_max_abs` 分别为 `1.33e-15` 与 `0.0`，`diag_mean≈1.0`
+- 首轮单 seed test 结果：
+  - `Linear-SVM`：`balanced_accuracy=0.3883`，`macro-F1=0.1880`，`weighted-F1=0.4098`
+  - `RBF-SVM`：`balanced_accuracy=0.4479`，`macro-F1=0.3174`，`weighted-F1=0.5787`
+  - `标准 QSVM`：`balanced_accuracy=0.2641`，`macro-F1=0.2359`，`weighted-F1=0.5750`
+  - `RE-QSVM`：`balanced_accuracy=0.4514`，`macro-F1=0.2905`，`weighted-F1=0.5437`
+- 当前结论：
+  - MedMNIST 新链路已经可复用、可批跑、可复现实验，首轮 `DermaMNIST` 已完整跑通
+  - 在当前单 seed、同子集设置下，`RE-QSVM` 的 `balanced_accuracy` 略高于 `RBF-SVM`，但 `macro-F1` 与 `weighted-F1` 仍落后
+  - `标准 QSVM` 在当前 `ZZFeatureMap(reps=1)` 默认配置下明显偏弱
+  - 以上仅是单 seed 验证结果，不能直接作为正式结论
+- 建议的下一步：
+  1. 沿用同一链路扩展到 `PathMNIST`、`BloodMNIST`、`OrganAMNIST`、`TissueMNIST`、`OCTMNIST`
+  2. 对 `DermaMNIST` 先补多 seed 对比，再决定是否扩大预算或扫描 `C` / `k_reupload`
+  3. 后续正式论文结论优先报告多 seed 均值与方差，不用当前单次结果替代

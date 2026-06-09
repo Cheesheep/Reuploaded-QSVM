@@ -199,3 +199,61 @@
   - `k=3` 明显退化，主要问题是 `L2` recall 大幅下降到 `0.4286`
   - `k=4/5` 对 `L3/L4` recall 有提升，但以牺牲 `L2` recall 和验证稳定性为代价
   - 仅根据当前单 seed 结果，不足以支持“更大 `k` 一定更优”；后续若继续扫描，优先补 `k=1/2/4` 的多 seed 对比，并联合搜索 `C`
+
+## 2026-06-09 - DermaMNIST - Preprocess - ResNet18 CNN512
+- 数据集：`DermaMNIST`
+- 任务：官方 `train/val/test` 七分类预处理与特征提取
+- 目标：验证新的 MedMNIST 预处理入口能够下载官方 `224` 版本图像，并提取可复用的 `ResNet18` `CNN512` 特征
+- 命令：`python src/preprocessing/medmnist_preprocess.py --dataset dermamnist --size 224 --batch_size 64 --num_workers 4 --output_dir data/processed/medmnist/dermamnist/resnet18_size224`
+- 统一设置：
+  - 官方 split，不重新划分数据
+  - 图像尺寸：`224`
+  - 特征提取器：`ResNet18` ImageNet 预训练权重
+- 结果：
+  - 官方样本数：`train=7007`、`val=1003`、`test=2005`
+  - 输出目录：`data/processed/medmnist/dermamnist/resnet18_size224/`
+  - 产物：`train_features.npz`、`val_features.npz`、`test_features.npz`、`split_metadata.csv`、`dataset_info.json`
+  - 特征文件已包含 `X`、`y`、`sample_ids`
+- 结论：新的 MedMNIST 预处理链路已跑通，可作为后续六个 MedMNIST 数据集的统一入口
+- 是否值得复跑：值得；若后续更换图像尺寸、特征提取器或 MedMNIST 版本，应重新生成对应目录
+
+## 2026-06-09 - DermaMNIST - Multiclass(7-class) - MedMNIST Baseline Smoke Test
+- 数据集：`DermaMNIST`
+- 任务：官方七分类，使用官方 `train/val/test`
+- 目的：验证新的 MedMNIST 四模型对比链路是否可复用、可公平比较，并给出首轮单 seed 参考结果
+- 模型：
+  - `Linear-SVM`
+  - `RBF-SVM`
+  - `标准 QSVM (ZZFeatureMap, reps=1)`
+  - `RE-QSVM (k=1)`
+- 命令：`python scripts/run_medmnist_baselines.py --dataset dermamnist --data_dir data/processed/medmnist/dermamnist/resnet18_size224 --seeds 42 --subset_seed 42 --class_weight balanced --max_train_samples 384 --max_val_samples 96 --max_test_samples 192 --k_reupload 1 --reps 1`
+- 统一设置：
+  - `seed=42`
+  - `subset_seed=42`
+  - 子集预算：`train/val/test=384/96/192`
+  - 训练集拟合 `StandardScaler -> PCA(8) -> MinMaxScaler([0,1])`
+  - `class_weight=balanced`
+- 公平性检查：
+  - 四个模型的 `subset_indices` 完全一致
+  - 复算 `subset_indices` hash 为 `c5cf754961b2`
+  - `标准 QSVM` 与 `RE-QSVM` 的核矩阵形状分别为 `K_train=384x384`、`K_val=96x384`、`K_test=192x384`
+- 结果目录：
+  - 聚合摘要：`results/medmnist/summary/dermamnist_size224_baselines_20260609_191545/aggregate_summary.json`
+  - `Linear-SVM`：`results/medmnist/baseline_svm/dermamnist_size224_linear_svm_C1.0_gammascale_cw_balanced_t384_v96_te192_20260609_191546/`
+  - `RBF-SVM`：`results/medmnist/baseline_svm/dermamnist_size224_rbf_svm_C1.0_gammascale_cw_balanced_t384_v96_te192_20260609_191548/`
+  - `标准 QSVM`：`results/medmnist/std_qsvm/dermamnist_size224_stdqsvm_zz_exact_reps1_C1.0_cw_balanced_t384_v96_te192_20260609_191550/`
+  - `RE-QSVM`：`results/medmnist/reqsvm/dermamnist_size224_reqsvm_exact_k1_C1.0_cw_balanced_t384_v96_te192_20260609_191858/`
+- test 指标：
+  - `Linear-SVM`：`balanced_accuracy=0.3883`，`macro-F1=0.1880`，`weighted-F1=0.4098`
+  - `RBF-SVM`：`balanced_accuracy=0.4479`，`macro-F1=0.3174`，`weighted-F1=0.5787`
+  - `标准 QSVM`：`balanced_accuracy=0.2641`，`macro-F1=0.2359`，`weighted-F1=0.5750`
+  - `RE-QSVM`：`balanced_accuracy=0.4514`，`macro-F1=0.2905`，`weighted-F1=0.5437`
+- 核矩阵诊断：
+  - `标准 QSVM`：`symmetry_error_max_abs=1.3323e-15`，`diag_mean≈1.0`，`matrix_mean=0.0628`
+  - `RE-QSVM`：`symmetry_error_max_abs=0.0`，`diag_mean≈1.0`，`matrix_mean=0.4550`
+- 结论：
+  - MedMNIST 四模型统一链路已经打通，且在同一分层子集上可公平比较
+  - 在当前单 seed 设置下，`RE-QSVM` 的 `balanced_accuracy` 略高于 `RBF-SVM`，但 `macro-F1` 和 `weighted-F1` 仍低于 `RBF-SVM`
+  - `标准 QSVM` 在当前默认配置下明显偏弱，说明仅直接迁移 `ZZFeatureMap(reps=1)` 到该子集并不占优
+  - 以上结果仅用于链路验收；正式结论仍需扩展到多 seed 与其余 `5` 个 MedMNIST 数据集
+- 是否值得复跑：值得；优先补 `DermaMNIST` 多 seed，再按同一入口扩展到 `PathMNIST`、`BloodMNIST`、`OrganAMNIST`、`TissueMNIST`、`OCTMNIST`

@@ -37,6 +37,11 @@ DATASET7_PROC_DIR = PROCESSED_DATA_DIR / "dataset7" / "cnn_pca8_patient"
 
 RESULTS_DIR = PROJECT_ROOT / "results"
 
+# MedMNIST
+MEDMNIST_RAW_DIR = RAW_DATA_DIR / "medmnist"
+MEDMNIST_PROC_DIR = PROCESSED_DATA_DIR / "medmnist"
+MEDMNIST_RESULTS_DIR = RESULTS_DIR / "medmnist"
+
 def resolve_dataset7_label_xlsx() -> Path:
     if DATASET7_LABEL_XLSX.exists():
         return DATASET7_LABEL_XLSX
@@ -48,6 +53,7 @@ def ensure_dirs():
     for d in [
         DATA_DIR, RAW_DIR, INTERIM_DIR, PROCESSED_DIR,
         UCI_RAW_DIR, UCI_PROC_DIR,
-        CT_RAW_DIR, CT_PROC_DIR, CT_SPLIT_DIR, CT_TENSOR_DIR
+        CT_RAW_DIR, CT_PROC_DIR, CT_SPLIT_DIR, CT_TENSOR_DIR,
+        MEDMNIST_RAW_DIR, MEDMNIST_PROC_DIR, MEDMNIST_RESULTS_DIR,
     ]:
         d.mkdir(parents=True, exist_ok=True)
