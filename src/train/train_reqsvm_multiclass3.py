@@ -280,7 +280,7 @@ def main():
     parser.add_argument("--train_ratio", type=float, default=0.70, help="Training split ratio.")
     parser.add_argument("--val_ratio", type=float, default=0.15, help="Validation split ratio.")
     parser.add_argument("--test_ratio", type=float, default=0.15, help="Test split ratio.")
-    parser.add_argument("--k", type=int, default=1, choices=[1, 2], help="Re-uploading times.")
+    parser.add_argument("--k", type=int, default=1, choices=[1, 2, 3, 4, 5], help="Re-uploading times.")
     parser.add_argument("--use_shots", action="store_true", help="Use shot-based simulator.")
     parser.add_argument("--shots", type=int, default=2048, help="Number of shots when enabled.")
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
