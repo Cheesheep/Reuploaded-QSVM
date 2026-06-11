@@ -153,6 +153,7 @@ def aggregate_records(records: List[Dict[str, Any]]) -> Dict[str, Any]:
 
     aggregated = {}
     for model_name, model_records in grouped.items():
+        test_accuracy = [r["test_metrics"]["accuracy"] for r in model_records]
         test_balanced_acc = [r["test_metrics"]["balanced_accuracy"] for r in model_records]
         test_macro_f1 = [r["test_metrics"]["macro_f1"] for r in model_records]
         test_weighted_f1 = [r["test_metrics"]["weighted_f1"] for r in model_records]
@@ -169,6 +170,7 @@ def aggregate_records(records: List[Dict[str, Any]]) -> Dict[str, Any]:
         best_record = max(model_records, key=lambda item: item["test_metrics"]["balanced_accuracy"])
         aggregated[model_name] = {
             "num_runs": len(model_records),
+            "test_accuracy": summarize_metric(test_accuracy),
             "test_balanced_accuracy": summarize_metric(test_balanced_acc),
             "test_macro_f1": summarize_metric(test_macro_f1),
             "test_weighted_f1": summarize_metric(test_weighted_f1),
@@ -190,6 +192,7 @@ def write_per_seed_csv(path: Path, records: List[Dict[str, Any]], label_names: D
         "model_name",
         "seed",
         "run_dir",
+        "accuracy",
         "balanced_accuracy",
         "macro_f1",
         "weighted_f1",
@@ -203,6 +206,7 @@ def write_per_seed_csv(path: Path, records: List[Dict[str, Any]], label_names: D
                 "model_name": record["model_name"],
                 "seed": record["seed"],
                 "run_dir": record["run_dir"],
+                "accuracy": record["test_metrics"]["accuracy"],
                 "balanced_accuracy": record["test_metrics"]["balanced_accuracy"],
                 "macro_f1": record["test_metrics"]["macro_f1"],
                 "weighted_f1": record["test_metrics"]["weighted_f1"],
@@ -219,6 +223,8 @@ def write_aggregate_csv(path: Path, aggregate: Dict[str, Any], label_names: Dict
 
     fieldnames = [
         "model_name",
+        "accuracy_mean",
+        "accuracy_std",
         "balanced_accuracy_mean",
         "balanced_accuracy_std",
         "macro_f1_mean",
@@ -236,6 +242,8 @@ def write_aggregate_csv(path: Path, aggregate: Dict[str, Any], label_names: Dict
         for model_name, item in aggregate.items():
             row = {
                 "model_name": model_name,
+                "accuracy_mean": item["test_accuracy"]["mean"],
+                "accuracy_std": item["test_accuracy"]["std"],
                 "balanced_accuracy_mean": item["test_balanced_accuracy"]["mean"],
                 "balanced_accuracy_std": item["test_balanced_accuracy"]["std"],
                 "macro_f1_mean": item["test_macro_f1"]["mean"],
@@ -337,6 +345,7 @@ def main():
         "dataset_info": {
             "dataset_name": dataset_info["dataset_name"],
             "size": dataset_info["size"],
+            "resize_to": dataset_info.get("resize_to", dataset_info["size"]),
             "label_map": dataset_info["label_map"],
             "official_counts": dataset_info["official_counts"],
         },

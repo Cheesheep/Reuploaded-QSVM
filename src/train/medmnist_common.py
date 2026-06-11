@@ -30,6 +30,7 @@ class SplitFeatures:
 class MedMNISTFeatureDataset:
     dataset_name: str
     size: int
+    resize_to: int
     label_map: Dict[int, str]
     official_counts: Dict[str, int]
     feature_extractor: str
@@ -92,6 +93,7 @@ def load_medmnist_feature_dataset(data_dir: Path) -> MedMNISTFeatureDataset:
     dataset = MedMNISTFeatureDataset(
         dataset_name=str(info["dataset_name"]),
         size=int(info["size"]),
+        resize_to=int(info.get("resize_to", info["size"])),
         label_map=label_map,
         official_counts=official_counts,
         feature_extractor=str(info["feature_extractor"]),
@@ -209,7 +211,10 @@ def summarize_medmnist_run(
         "data_dir": project_relative(data_dir),
         "dataset_name": dataset.dataset_name,
         "size": dataset.size,
+        "resize_to": dataset.resize_to,
         "feature_extractor": dataset.feature_extractor,
+        "raw_size": dataset.size,
+        "resized_image_size": dataset.resize_to,
         "label_definition": {str(label): label_names[label] for label in labels},
         "official_num_samples": dataset.official_counts,
         "subset_num_samples": {

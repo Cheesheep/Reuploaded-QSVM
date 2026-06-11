@@ -36,8 +36,9 @@ SUPPORTED_MEDMNIST_DATASETS = (
 class MedMNISTPreprocessConfig:
     dataset: str = "dermamnist"
     size: int = 224
+    resize_to: int = 224
     root_dir: str = str(MEDMNIST_RAW_DIR)
-    output_dir: str = str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_size224")
+    output_dir: str = str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_from224_to224")
     seed: int = 42
     batch_size: int = 64
     num_workers: int = 4
@@ -63,6 +64,14 @@ def validate_dataset_name(dataset_name: str) -> str:
             f"Expected one of {list(SUPPORTED_MEDMNIST_DATASETS)}."
         )
     return dataset_name
+
+
+def validate_raw_size(size: int) -> int:
+    valid_sizes = {28, 64, 128, 224}
+    size = int(size)
+    if size not in valid_sizes:
+        raise ValueError(f"Unsupported MedMNIST raw size={size}. Expected one of {sorted(valid_sizes)}.")
+    return size
 
 
 def build_transform(image_size: int):
@@ -206,6 +215,7 @@ def save_feature_split(output_dir: Path, split_name: str, X: np.ndarray, y: np.n
 
 def run_preprocessing(cfg: MedMNISTPreprocessConfig):
     dataset_name = validate_dataset_name(cfg.dataset)
+    raw_size = validate_raw_size(cfg.size)
     output_dir = Path(cfg.output_dir)
     root_dir = Path(cfg.root_dir)
 
@@ -216,7 +226,8 @@ def run_preprocessing(cfg: MedMNISTPreprocessConfig):
     print("=" * 80)
     print(f"[INFO] Project root : {PROJECT_ROOT}")
     print(f"[INFO] Dataset      : {dataset_name}")
-    print(f"[INFO] Size         : {cfg.size}")
+    print(f"[INFO] Raw size     : {raw_size}")
+    print(f"[INFO] Resize to    : {cfg.resize_to}")
     print(f"[INFO] Root dir     : {root_dir}")
     print(f"[INFO] Output dir   : {output_dir}")
     print(f"[INFO] Batch size   : {cfg.batch_size}")
@@ -232,10 +243,10 @@ def run_preprocessing(cfg: MedMNISTPreprocessConfig):
 
     datasets, info = load_medmnist_split_datasets(
         dataset_name=dataset_name,
-        size=cfg.size,
+        size=raw_size,
         root_dir=root_dir,
         download=cfg.download,
-        image_size=cfg.size,
+        image_size=cfg.resize_to,
     )
 
     label_map = {int(key): str(value) for key, value in info["label"].items()}
@@ -274,7 +285,9 @@ def run_preprocessing(cfg: MedMNISTPreprocessConfig):
         "dataset_name": dataset_name,
         "python_class": info["python_class"],
         "task": info.get("task"),
-        "size": int(cfg.size),
+        "size": raw_size,
+        "raw_size": raw_size,
+        "resize_to": int(cfg.resize_to),
         "feature_extractor": "resnet18_imagenet" if cfg.pretrained else "resnet18_random_init",
         "label_map": {str(key): value for key, value in label_map.items()},
         "official_counts": official_counts,
@@ -283,7 +296,7 @@ def run_preprocessing(cfg: MedMNISTPreprocessConfig):
         "n_classes": len(label_map),
         "preprocessing": {
             "as_rgb": True,
-            "transform": "Resize -> ToTensor -> ImageNet Normalize",
+            "transform": f"Resize({cfg.resize_to},{cfg.resize_to}) -> ToTensor -> ImageNet Normalize",
         },
         "files": {
             "train_features_npz": str(project_relative(output_dir / "train_features.npz")),
@@ -332,8 +345,14 @@ def main():
         "--size",
         type=int,
         default=224,
-        choices=[224],
-        help="Official MedMNIST image size.",
+        choices=[28, 64, 128, 224],
+        help="Official MedMNIST raw package size.",
+    )
+    parser.add_argument(
+        "--resize_to",
+        type=int,
+        default=224,
+        help="Image size used before ResNet18 feature extraction.",
     )
     parser.add_argument(
         "--root_dir",
@@ -344,7 +363,7 @@ def main():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default=str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_size224"),
+        default=str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_from224_to224"),
         help="Directory for extracted split-wise features.",
     )
     parser.add_argument("--seed", type=int, default=42)
@@ -355,13 +374,14 @@ def main():
     parser.add_argument("--no_overwrite", action="store_true")
 
     args = parser.parse_args()
-    default_output = MEDMNIST_PROC_DIR / args.dataset / f"resnet18_size{args.size}"
+    default_output = MEDMNIST_PROC_DIR / args.dataset / f"resnet18_from{args.size}_to{args.resize_to}"
     cfg = MedMNISTPreprocessConfig(
         dataset=args.dataset,
         size=args.size,
+        resize_to=args.resize_to,
         root_dir=args.root_dir,
         output_dir=args.output_dir
-        if args.output_dir != str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_size224")
+        if args.output_dir != str(MEDMNIST_PROC_DIR / "dermamnist" / "resnet18_from224_to224")
         else str(default_output),
         seed=args.seed,
         batch_size=args.batch_size,

@@ -257,3 +257,42 @@
   - `标准 QSVM` 在当前默认配置下明显偏弱，说明仅直接迁移 `ZZFeatureMap(reps=1)` 到该子集并不占优
   - 以上结果仅用于链路验收；正式结论仍需扩展到多 seed 与其余 `5` 个 MedMNIST 数据集
 - 是否值得复跑：值得；优先补 `DermaMNIST` 多 seed，再按同一入口扩展到 `PathMNIST`、`BloodMNIST`、`OrganAMNIST`、`TissueMNIST`、`OCTMNIST`
+## 2026-06-11 - MedMNIST - Nine-target Suite - Test Accuracy Comparison
+- 数据集：`DermaMNIST`、`BloodMNIST`、`OrganAMNIST`、`OCTMNIST`、`PathMNIST`、`TissueMNIST`
+- 任务：官方 `train/val/test` 多分类，统一比较 `dermamnist_224`、`bloodmnist_224`、`organamnist_224`、`octmnist_128`、`octmnist_224`、`pathmnist_64`、`pathmnist_224`、`tissuemnist_64`、`tissuemnist_224`
+- 目的：在统一单 seed、小预算配置下，补齐 MedMNIST 九个数据集/版本的四模型 `test accuracy` 对比表，并保留每个目标的复用来源
+- 统一设置：
+  - `seed=42`
+  - `subset_seed=42`
+  - `train/val/test=384/96/192`
+  - `class_weight=balanced`
+  - `Linear-SVM / RBF-SVM / 标准 QSVM(ZZFeatureMap, reps=1) / RE-QSVM(k=1)`
+- 执行命令：
+  - `python scripts/run_medmnist_suite.py --dry_run`
+  - `python scripts/run_medmnist_suite.py --targets dermamnist_224,pathmnist_64`
+  - `python scripts/run_medmnist_suite.py`
+- 复用与新增：
+  - 复用旧汇总：`dermamnist_224`、`pathmnist_64`
+  - 新增预处理：`tissuemnist_224`
+  - `224` 新增预处理命令：`python src/preprocessing/medmnist_preprocess.py --dataset tissuemnist --size 224 --resize_to 224 --batch_size 64 --num_workers 0 --output_dir data/processed/medmnist/tissuemnist/resnet18_from224_to224`
+- 关键产物：
+  - suite 目录：`results/medmnist/summary/medmnist_suite_20260611_115559/`
+  - 对比表：`results/medmnist/summary/medmnist_suite_20260611_115559/test_accuracy_comparison.csv`
+  - Markdown 表：`results/medmnist/summary/medmnist_suite_20260611_115559/test_accuracy_comparison.md`
+  - 来源清单：`results/medmnist/summary/medmnist_suite_20260611_115559/summary_sources.json`
+- test accuracy 对比：
+  - `dermamnist_224`：`Linear-SVM=0.3229`，`RBF-SVM=0.5104`，`标准 QSVM=0.5208`，`RE-QSVM=0.4740`
+  - `bloodmnist_224`：`Linear-SVM=0.6250`，`RBF-SVM=0.6875`，`标准 QSVM=0.6406`，`RE-QSVM=0.6458`
+  - `organamnist_224`：`Linear-SVM=0.6875`，`RBF-SVM=0.6823`，`标准 QSVM=0.6562`，`RE-QSVM=0.6719`
+  - `octmnist_128`：`Linear-SVM=0.5521`，`RBF-SVM=0.5469`，`标准 QSVM=0.4427`，`RE-QSVM=0.5365`
+  - `octmnist_224`：`Linear-SVM=0.5573`，`RBF-SVM=0.5156`，`标准 QSVM=0.5260`，`RE-QSVM=0.5365`
+  - `pathmnist_64`：`Linear-SVM=0.7969`，`RBF-SVM=0.7865`，`标准 QSVM=0.7344`，`RE-QSVM=0.7552`
+  - `pathmnist_224`：`Linear-SVM=0.6615`，`RBF-SVM=0.6458`，`标准 QSVM=0.6042`，`RE-QSVM=0.6510`
+  - `tissuemnist_64`：`Linear-SVM=0.3698`，`RBF-SVM=0.4167`，`标准 QSVM=0.3281`，`RE-QSVM=0.4010`
+  - `tissuemnist_224`：`Linear-SVM=0.3438`，`RBF-SVM=0.4062`，`标准 QSVM=0.3229`，`RE-QSVM=0.3698`
+- 结论：
+  - 九组合四模型 `test accuracy` 总表已经补齐，且每一行四个模型数值都非空
+  - 这轮 best `test accuracy` 分布不单一：`标准 QSVM` 只在 `dermamnist_224` 领先，`RBF-SVM` 在 `bloodmnist_224`、`tissuemnist_64`、`tissuemnist_224` 领先，`Linear-SVM` 在其余 5 个组合上领先
+  - 图像原始尺寸从 `64/128` 提升到 `224` 并未稳定提升当前小预算结果；`pathmnist` 与 `tissuemnist` 都出现了低尺寸版本优于 `224` 版本的现象
+  - 本轮结论仅对应单 seed、小预算 smoke-test，不应直接替代正式多 seed 结论
+- 是否值得复跑：值得；若要形成论文级结论，下一步应优先在这九个组合上补多 seed 汇总，再决定是否扩大预算或扫描 `C` / `k_reupload`

@@ -161,3 +161,54 @@
   1. 沿用同一链路扩展到 `PathMNIST`、`BloodMNIST`、`OrganAMNIST`、`TissueMNIST`、`OCTMNIST`
   2. 对 `DermaMNIST` 先补多 seed 对比，再决定是否扩大预算或扫描 `C` / `k_reupload`
   3. 后续正式论文结论优先报告多 seed 均值与方差，不用当前单次结果替代
+## 2026-06-11 - MedMNIST 九组合单 seed suite 已完成
+- 已新增统一批量入口：`scripts/run_medmnist_suite.py`
+- 已完成九个 MedMNIST 目标组合的四模型 `test accuracy` 汇总：
+  - `dermamnist_224`
+  - `bloodmnist_224`
+  - `organamnist_224`
+  - `octmnist_128`
+  - `octmnist_224`
+  - `pathmnist_64`
+  - `pathmnist_224`
+  - `tissuemnist_64`
+  - `tissuemnist_224`
+- 统一配置固定为：
+  - `seed=42`
+  - `subset_seed=42`
+  - `train/val/test=384/96/192`
+  - `class_weight=balanced`
+  - `reps=1`
+  - `k_reupload=1`
+- 复用与补跑情况：
+  - 复用旧汇总：`dermamnist_224`、`pathmnist_64`
+  - 复用旧特征：`bloodmnist_224`、`organamnist_224`、`octmnist_128/224`、`pathmnist_224`、`tissuemnist_64`
+  - 唯一新增预处理：`tissuemnist_224`，并按要求使用 `--num_workers 0`
+- 主要产物：
+  - suite 目录：`results/medmnist/summary/medmnist_suite_20260611_115559/`
+  - 对比表：`results/medmnist/summary/medmnist_suite_20260611_115559/test_accuracy_comparison.csv`
+  - Markdown 表：`results/medmnist/summary/medmnist_suite_20260611_115559/test_accuracy_comparison.md`
+  - 来源清单：`results/medmnist/summary/medmnist_suite_20260611_115559/summary_sources.json`
+- 当前单 seed `test accuracy` 结果：
+  - `dermamnist_224`：`0.3229 / 0.5104 / 0.5208 / 0.4740`
+  - `bloodmnist_224`：`0.6250 / 0.6875 / 0.6406 / 0.6458`
+  - `organamnist_224`：`0.6875 / 0.6823 / 0.6562 / 0.6719`
+  - `octmnist_128`：`0.5521 / 0.5469 / 0.4427 / 0.5365`
+  - `octmnist_224`：`0.5573 / 0.5156 / 0.5260 / 0.5365`
+  - `pathmnist_64`：`0.7969 / 0.7865 / 0.7344 / 0.7552`
+  - `pathmnist_224`：`0.6615 / 0.6458 / 0.6042 / 0.6510`
+  - `tissuemnist_64`：`0.3698 / 0.4167 / 0.3281 / 0.4010`
+  - `tissuemnist_224`：`0.3438 / 0.4062 / 0.3229 / 0.3698`
+  - 顺序统一为：`Linear-SVM / RBF-SVM / 标准 QSVM / RE-QSVM`
+- 当前观察：
+  - `Linear-SVM` 在 `organamnist_224`、`octmnist_128`、`octmnist_224`、`pathmnist_64`、`pathmnist_224` 上取得最高 `test accuracy`
+  - `RBF-SVM` 在 `bloodmnist_224`、`tissuemnist_64`、`tissuemnist_224` 上取得最高 `test accuracy`
+  - `标准 QSVM` 仅在 `dermamnist_224` 上取得最高 `test accuracy`
+  - 当前小预算下，原始尺寸更大并不保证更高 `test accuracy`；`pathmnist_64 > pathmnist_224`，`tissuemnist_64 > tissuemnist_224`
+- 限制说明：
+  - 以上仅为单 seed、小预算 smoke-test 对比，不应当作正式论文结论
+  - 正式结论仍应优先补多 seed 均值与标准差，而不是直接放大解释当前单次结果
+- 建议的下一步：
+  1. 在九个目标组合上补 `5` 个 seeds 的统一对比
+  2. 先以当前更强的经典 baseline 为锚点，再决定哪些数据集值得继续扫描 `C` 或 `k_reupload`
+  3. 若继续分析尺寸效应，应把 `64/128/224` 的差异与多 seed 波动一起看，避免过度解读当前单次结果
